@@ -1,0 +1,169 @@
+.recommendation {
+  padding: 24px;
+}
+
+.rec-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.rec-header h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rec-price {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ─── Main Badge ─────────────────────────────────────────────────────────── */
+.rec-main-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  margin-bottom: 20px;
+  transition: all var(--transition-base);
+}
+
+.rec-buy {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(5, 150, 105, 0.08));
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.rec-sell {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.12), rgba(225, 29, 72, 0.08));
+  border: 1px solid rgba(244, 63, 94, 0.25);
+}
+.rec-hold {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(217, 119, 6, 0.08));
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.rec-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.rec-buy .rec-icon { color: var(--color-buy); background: rgba(16, 185, 129, 0.15); }
+.rec-sell .rec-icon { color: var(--color-sell); background: rgba(244, 63, 94, 0.15); }
+.rec-hold .rec-icon { color: var(--color-hold); background: rgba(245, 158, 11, 0.15); }
+
+.rec-action {
+  font-size: 1.75rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+.rec-buy .rec-action { color: var(--color-buy); }
+.rec-sell .rec-action { color: var(--color-sell); }
+.rec-hold .rec-action { color: var(--color-hold); }
+
+.rec-confidence {
+  font-size: 0.8125rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* ─── Score Bar ──────────────────────────────────────────────────────────── */
+.rec-score-bar {
+  margin-bottom: 20px;
+}
+
+.rec-score-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.6875rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.rec-score-track {
+  position: relative;
+  height: 6px;
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.3), rgba(245, 158, 11, 0.3), rgba(16, 185, 129, 0.3));
+  border-radius: 3px;
+  margin-bottom: 6px;
+}
+
+.rec-score-fill {
+  position: absolute;
+  top: -4px;
+  width: 14px;
+  height: 14px;
+  background: var(--text-primary);
+  border-radius: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 0 8px rgba(255, 255, 255, 0.3);
+  transition: left 0.6s ease;
+}
+
+.rec-score-value {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* ─── Rationale ──────────────────────────────────────────────────────────── */
+.rec-rationale {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 16px;
+}
+
+.rec-rationale h4 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.rec-rationale-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rationale-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.8125rem;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  line-height: 1.4;
+}
+
+.rationale-item.bull {
+  border-left: 3px solid var(--color-buy);
+  color: var(--text-primary);
+}
+.rationale-item.bull svg { color: var(--color-buy); flex-shrink: 0; margin-top: 2px; }
+
+.rationale-item.bear {
+  border-left: 3px solid var(--color-sell);
+  color: var(--text-primary);
+}
+.rationale-item.bear svg { color: var(--color-sell); flex-shrink: 0; margin-top: 2px; }
+
+.rationale-item.neutral {
+  border-left: 3px solid var(--color-neutral);
+  color: var(--text-secondary);
+}
+.rationale-item.neutral svg { color: var(--color-neutral); flex-shrink: 0; margin-top: 2px; }
+
+@media (max-width: 768px) {
+  .recommendation { padding: 16px; }
+  .rec-action { font-size: 1.25rem; }
+}

@@ -1,0 +1,157 @@
+.prediction-panel {
+  padding: 24px;
+}
+
+.prediction-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.prediction-header h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.prediction-horizon {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  padding: 4px 10px;
+  background: var(--bg-glass);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-subtle);
+}
+
+/* ─── Model Cards ────────────────────────────────────────────────────────── */
+.model-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.model-card {
+  padding: 14px 16px;
+  background: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+.model-card:hover {
+  border-color: var(--border-medium);
+}
+
+.model-card.bilstm {
+  border-left: 3px solid #6366f1;
+}
+.model-card.bigru {
+  border-left: 3px solid #10b981;
+}
+
+.model-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  letter-spacing: 0.03em;
+}
+.bilstm .model-badge {
+  background: rgba(99, 102, 241, 0.12);
+  color: #818cf8;
+}
+.bigru .model-badge {
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+}
+
+.model-metrics {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.model-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.model-metric-label {
+  font-size: 0.625rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+.model-metric-value {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.model-metric-value.up { color: var(--color-up); }
+
+.confidence-bar {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.confidence-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.8s ease;
+}
+.bilstm-fill { background: linear-gradient(90deg, #6366f1, #818cf8); }
+.bigru-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+
+/* ─── Prediction Chart ──────────────────────────────────────────────────── */
+.prediction-chart {
+  margin: 0 -10px;
+}
+
+/* ─── Legend ─────────────────────────────────────────────────────────────── */
+.prediction-legend {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.legend-line {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.legend-dash {
+  width: 18px;
+  height: 0;
+  border-top: 2px dashed;
+}
+
+@media (max-width: 768px) {
+  .prediction-panel { padding: 16px; }
+  .model-cards { grid-template-columns: 1fr; }
+  .prediction-legend { flex-wrap: wrap; gap: 12px; }
+}

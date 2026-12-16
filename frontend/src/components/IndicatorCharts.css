@@ -1,0 +1,49 @@
+.indicator-charts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.indicator-chart-card {
+  padding: 16px 20px;
+}
+
+.indicator-chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.indicator-chart-header h3 {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.rsi-zones {
+  display: flex;
+  gap: 12px;
+}
+
+.rsi-zone {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.rsi-zone.overbought {
+  color: var(--color-sell);
+  background: rgba(244, 63, 94, 0.1);
+}
+
+.rsi-zone.oversold {
+  color: var(--color-buy);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+@media (max-width: 768px) {
+  .indicator-chart-card { padding: 12px; }
+  .rsi-zones { gap: 6px; }
+}
