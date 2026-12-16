@@ -1,0 +1,9 @@
+Prepare project for Render + Vercel deployment
+
+- Use environment variables for PORT and ALLOWED_ORIGINS in Flask backend
+- Restrict CORS to allowed origins (dev fallback allows all)
+- Replace hardcoded localhost API URL with VITE_API_URL env var
+- Add backend and frontend .gitignore files
+- Add .env.example files (no secrets committed)
+- Add render.yaml for backend Web Service config
+- Add vercel.json for frontend build config

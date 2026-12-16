@@ -4,6 +4,7 @@ Provides endpoints for stock data, technical indicators, predictions,
 sentiment analysis, and recommendations.
 """
 
+import os
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 import yfinance as yf
@@ -17,7 +18,15 @@ import random
 import requests as _requests
 
 app = Flask(__name__)
-CORS(app)
+
+# Production-ready CORS: restrict to allowed origins from env var.
+# Set ALLOWED_ORIGINS="https://your-app.vercel.app" in Render.
+# Fallback: allow all origins only in local development (not for production).
+_allowed_origins = os.environ.get("ALLOWED_ORIGINS", "")
+if _allowed_origins:
+    CORS(app, origins=[o.strip() for o in _allowed_origins.split(",") if o.strip()])
+else:
+    CORS(app)
 
 # Set a browser-like User-Agent to reduce Yahoo Finance rate limiting
 yf.set_tz_cache_location("/tmp/yfinance_tz_cache")
@@ -865,4 +874,4 @@ def health():
 
 
 if __name__ == "__main__":
-    app.run(debug=False, port=5000, host='0.0.0.0')
+    app.run(debug=False, port=int(os.environ.get("PORT", 5000)), host='0.0.0.0')

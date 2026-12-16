@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: stock-prediction-backend
+    env: python
+    region: oregon
+    # Set Root Directory to "backend" in the Render dashboard.
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn app:app"
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: PORT
+        value: 10000
+      - key: ALLOWED_ORIGINS
+        sync: false
+        # Set this to your Vercel frontend domain, e.g. https://your-app.vercel.app
