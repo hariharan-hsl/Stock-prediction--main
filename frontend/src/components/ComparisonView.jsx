@@ -1,10 +1,11 @@
-import { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
 import { FiPlus, FiX, FiBarChart, FiPercent } from 'react-icons/fi';
 import { compareStocks } from '../services/api';
+import LoadingLogo from './LoadingLogo';
 import './ComparisonView.css';
 
 const COLORS = ['#6366f1', '#10b981', '#f59e0b', '#f43f5e', '#06b6d4'];
@@ -17,7 +18,7 @@ const PERIODS = [
   { label: '2Y', value: '2y' },
 ];
 
-function CompTooltip({ active, payload, label }) {
+function CompTooltip({ active, payload, label, mode }) {
   if (!active || !payload?.length) return null;
   return (
     <div className="chart-tooltip">
@@ -26,7 +27,11 @@ function CompTooltip({ active, payload, label }) {
         {payload.map((p, i) => (
           <React.Fragment key={i}>
             <span className="chart-tooltip-label" style={{ color: p.color }}>{p.name}</span>
-            <span className="chart-tooltip-value mono">{p.value?.toFixed(2)}%</span>
+            <span className="chart-tooltip-value mono">
+              {typeof p.value === 'number'
+                ? (mode === 'normalized' ? `${p.value >= 0 ? '+' : ''}${p.value.toFixed(2)}%` : `$${p.value.toFixed(2)}`)
+                : '—'}
+            </span>
           </React.Fragment>
         ))}
       </div>
@@ -34,41 +39,36 @@ function CompTooltip({ active, payload, label }) {
   );
 }
 
-import React from 'react';
-
 export default function ComparisonView({ currentTicker }) {
-  const [tickers, setTickers] = useState([]);
+  const [tickers, setTickers] = useState(() =>
+    [...new Set([currentTicker, 'MSFT', 'NVDA'].filter(Boolean))].slice(0, 3)
+  );
   const [tickerInput, setTickerInput] = useState('');
   const [period, setPeriod] = useState('1y');
   const [mode, setMode] = useState('normalized'); // normalized | absolute
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState({ key: '', data: null });
 
-  // Auto-add current ticker
-  useEffect(() => {
-    if (currentTicker && !tickers.includes(currentTicker)) {
-      setTickers(prev => [currentTicker, ...prev.filter(t => t !== currentTicker)].slice(0, 5));
-    }
-  }, [currentTicker]);
+  const canCompare = tickers.length >= 2;
+  const reqKey = `${tickers.join(',')}|${period}`;
 
-  // Fetch comparison data
+  // Fetch comparison data asynchronously without synchronous setState cascades
   useEffect(() => {
-    if (tickers.length < 2) {
-      setData(null);
-      return;
-    }
-    const fetchData = async () => {
-      setLoading(true);
-      try {
-        const result = await compareStocks(tickers, period);
-        setData(result);
-      } catch (e) {
-        console.error('Comparison error:', e);
-      }
-      setLoading(false);
+    if (!canCompare) return undefined;
+    let cancelled = false;
+    compareStocks(tickers, period)
+      .then((res) => {
+        if (!cancelled) setResult({ key: reqKey, data: res });
+      })
+      .catch(() => {
+        // Keep any previously loaded comparison visible on transient network errors
+      });
+    return () => {
+      cancelled = true;
     };
-    fetchData();
-  }, [tickers, period]);
+  }, [canCompare, reqKey, tickers, period]);
+
+  const loading = canCompare && result.key !== reqKey;
+  const data = canCompare ? result.data : null;
 
   const chartData = useMemo(() => {
     if (!data?.stocks?.length) return [];
@@ -173,17 +173,25 @@ export default function ComparisonView({ currentTicker }) {
         )}
       </div>
 
-      {/* Chart */}
-      {loading && (
-        <div className="loading-container">
-          <div className="spinner" />
-          <span>Loading comparison data...</span>
+      {/* Chart — keep previous data visible during refreshes for a smooth experience */}
+      {loading && chartData.length === 0 && (
+        <div className="loading-container comp-loading-box">
+          <LoadingLogo
+            label="Loading comparison data…"
+            sublabel={`Fetching live history for ${tickers.join(', ')}`}
+          />
         </div>
       )}
 
-      {!loading && chartData.length > 0 && (
+      {loading && chartData.length > 0 && (
+        <div className="comp-syncing-bar">
+          <LoadingLogo size="sm" label="Updating comparison…" />
+        </div>
+      )}
+
+      {chartData.length > 0 && (
         <>
-          <div className="comp-chart">
+          <div className="comp-chart" style={{ opacity: loading ? 0.55 : 1, transition: 'opacity 0.3s ease' }}>
             <ResponsiveContainer width="100%" height={350}>
               <LineChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
@@ -196,24 +204,16 @@ export default function ComparisonView({ currentTicker }) {
                   minTickGap={50}
                 />
                 <YAxis
+                  domain={['auto', 'auto']}
                   tick={{ fill: '#64748b', fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v) => mode === 'normalized' ? `${v.toFixed(0)}%` : `$${v.toFixed(0)}`}
-                  width={55}
+                  width={58}
                 />
-                <Tooltip
-                  contentStyle={{
-                    background: 'rgba(17,24,39,0.95)',
-                    border: '1px solid rgba(255,255,255,0.1)',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                  }}
-                  labelStyle={{ color: '#94a3b8', fontWeight: 600 }}
-                />
+                <Tooltip content={<CompTooltip mode={mode} />} />
                 {tickers.map((t, i) => (
-                  <Line
-                    key={t}
+                  <Line isAnimationActive={false} key={t}
                     dataKey={t}
                     stroke={COLORS[i]}
                     strokeWidth={2}
@@ -250,13 +250,13 @@ export default function ComparisonView({ currentTicker }) {
                           {s.ticker}
                         </span>
                       </td>
-                      <td className="mono">${s.currentPrice}</td>
+                      <td className="mono">${Number(s.currentPrice || 0).toFixed(2)}</td>
                       <td className={`mono ${s.change >= 0 ? 'up-text' : 'down-text'}`}>
-                        {s.change >= 0 ? '+' : ''}{s.change}%
+                        {s.change >= 0 ? '+' : ''}{Number(s.change || 0).toFixed(2)}%
                       </td>
-                      <td className="mono">${s.high}</td>
-                      <td className="mono">${s.low}</td>
-                      <td className="mono">{(s.volume / 1e6).toFixed(2)}M</td>
+                      <td className="mono">${Number(s.high || 0).toFixed(2)}</td>
+                      <td className="mono">${Number(s.low || 0).toFixed(2)}</td>
+                      <td className="mono">{((s.volume || 0) / 1e6).toFixed(2)}M</td>
                       <td>{s.sector || '—'}</td>
                     </tr>
                   ))}
