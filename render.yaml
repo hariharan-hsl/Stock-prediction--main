@@ -5,7 +5,13 @@ services:
     region: oregon
     # Set Root Directory to "backend" in the Render dashboard.
     buildCommand: "pip install -r requirements.txt"
-    startCommand: "gunicorn app:app"
+    # Multi-worker + multi-thread Gunicorn spreads concurrent API requests across
+    # workers/threads (load distribution) so slow upstream calls never block the app.
+    startCommand: "gunicorn --bind 0.0.0.0:$PORT --workers 2 --threads 4 --worker-class gthread --timeout 120 app:app"
+    # Health check used by Render's load balancer before routing traffic to instances.
+    healthCheckPath: /api/health
+    # Enable horizontal scaling by adding more instances in the Render dashboard
+    # (Render's load balancer distributes traffic across all healthy instances).
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.10"
