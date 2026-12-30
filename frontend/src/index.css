@@ -3,7 +3,7 @@
    Dark theme with glassmorphism, gradients, and micro-animations
    ═══════════════════════════════════════════════════════════════════════════ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Fonts are preconnected and loaded via <link> in index.html to avoid @import waterfalls */
 
 /* ─── CSS Variables ──────────────────────────────────────────────────────── */
 :root {
@@ -259,6 +259,18 @@ a:hover {
   color: var(--text-secondary);
 }
 
+/* Accessibility: calm all non-essential motion when requested by the OS */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /* ─── Buttons ────────────────────────────────────────────────────────────── */
 .btn {
   display: inline-flex;
@@ -348,4 +360,14 @@ a:hover {
 }
 .tooltip:hover::after {
   opacity: 1;
+}
+
+/* Respect users' motion preferences and keep animations GPU-friendly */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
