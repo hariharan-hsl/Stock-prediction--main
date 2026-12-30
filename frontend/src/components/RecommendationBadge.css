@@ -167,3 +167,9 @@
   .recommendation { padding: 16px; }
   .rec-action { font-size: 1.25rem; }
 }
+
+.recommendation-loading-box {
+  min-height: 190px;
+  padding: 24px 16px;
+}
+
