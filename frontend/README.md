@@ -1,16 +1,33 @@
-# React + Vite
+# StockPulse Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React 19 + Vite 8 single-page application for the StockPulse dashboard: search, stock charts with technical indicators, predictions, sentiment, comparison, and the landing page. It is the presentation tier of the StockPulse system; the Flask backend lives in the repository root's `backend/` folder.
 
-Currently, two official plugins are available:
+## Scripts
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm run dev      # start the Vite dev server (http://localhost:5173)
+npm run build    # production build (outputs to dist/)
+npm run lint     # ESLint (flat config)
+npm run preview  # serve the production build locally
+```
 
-## React Compiler
+## Environment
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Create `frontend/.env.local` (not committed) to override the API base URL:
 
-## Expanding the ESLint configuration
+```bash
+VITE_API_URL=/api
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The default is `http://127.0.0.1:5000/api`. With `/api`, the Vite dev server proxy forwards `/api` requests to the Flask backend (see `vite.config.js`).
+
+## Structure
+
+See the root `README.md` for the complete project structure and the `docs/` folder for detailed documentation:
+
+- `docs/FOLDER_STRUCTURE.md`
+- `docs/ARCHITECTURE.md`
+- `docs/PROJECT_WORKFLOW.md`
+- `docs/SETUP_GUIDE.md`
+
+This file replaces the default Vite template README.
