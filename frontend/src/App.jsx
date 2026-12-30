@@ -6,6 +6,7 @@ import RecommendationBadge from './components/RecommendationBadge';
 import RefreshControl from './components/RefreshControl';
 import LoadingLogo from './components/LoadingLogo';
 import ErrorBoundary from './components/ErrorBoundary';
+import StockLogo from './components/StockLogo';
 import {
   getStockData, getIndicators, getPredictions,
   getSentiment, getRecommendation, healthCheck,
@@ -281,6 +282,16 @@ export default function App() {
             {/* Active stock context strip */}
             <div className="context-bar fade-in-up">
               <div className="context-left">
+                <div
+                  className="company-logo-container context-logo-container"
+                  title={`${currentStockData?.meta?.name || ticker} company logo`}
+                >
+                  <StockLogo
+                    symbol={ticker}
+                    name={currentStockData?.meta?.name || ticker}
+                    size={34}
+                  />
+                </div>
                 <span className="context-symbol mono">{ticker}</span>
                 {currentStockData?.meta?.name && (
                   <span className="context-name">{currentStockData.meta.name}</span>
