@@ -155,3 +155,8 @@
   .model-cards { grid-template-columns: 1fr; }
   .prediction-legend { flex-wrap: wrap; gap: 12px; }
 }
+
+.prediction-loading-box {
+  min-height: 340px;
+}
+
