@@ -53,3 +53,24 @@
   letter-spacing: 0.03em;
   box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
 }
+
+/* Reusable white-tile div container that frames a company logo image */
+.company-logo-container {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.company-logo-container .stock-logo {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
