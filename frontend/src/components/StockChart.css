@@ -23,6 +23,36 @@
   color: var(--text-primary);
 }
 
+.chart-title-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.chart-symbol-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.chart-symbol-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
+.demo-pill {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: var(--radius-full);
+  background: rgba(245, 158, 11, 0.14);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+}
+
 .chart-price-row {
   display: flex;
   align-items: baseline;
