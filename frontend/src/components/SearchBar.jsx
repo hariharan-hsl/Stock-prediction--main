@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
-import { FiSearch, FiClock, FiX, FiTrendingUp } from 'react-icons/fi';
+import { FiSearch, FiClock, FiX } from 'react-icons/fi';
 import { searchTicker } from '../services/api';
 import StockLogo from './StockLogo';
 import './SearchBar.css';
@@ -149,7 +149,19 @@ export default function SearchBar({ onSelect, currentTicker }) {
         />
         {loading && <div className="search-spinner" />}
         {query && (
-          <button className="search-clear" onClick={() => { setQuery(''); setResults([]); setOpen(false); }}>
+          <button
+            type="button"
+            className="search-clear"
+            aria-label="Clear search"
+            onClick={() => {
+              searchSeqRef.current += 1;
+              setQuery('');
+              setResults([]);
+              setActiveIndex(-1);
+              setLoading(false);
+              setOpen(false);
+            }}
+          >
             <FiX />
           </button>
         )}
@@ -157,7 +169,9 @@ export default function SearchBar({ onSelect, currentTicker }) {
 
       {currentTicker && (
         <div className="current-ticker-badge">
-          <FiTrendingUp size={14} />
+          <div className="company-logo-container company-logo-container--xs">
+            <StockLogo symbol={currentTicker} name={currentTicker} size={20} />
+          </div>
           <span>{currentTicker}</span>
         </div>
       )}
@@ -168,6 +182,32 @@ export default function SearchBar({ onSelect, currentTicker }) {
             <span>Search Results</span>
             <span className="dropdown-kbd-hint">↑↓ navigate · ↵ select</span>
           </div>
+
+          {/* Top-match company image container shown immediately on search */}
+          <div className="search-featured-company">
+            <div className="company-logo-container company-logo-container--lg">
+              <StockLogo
+                symbol={results[0].symbol}
+                name={results[0].name}
+                size={48}
+              />
+            </div>
+            <div className="featured-company-info">
+              <span className="featured-company-label">Top match</span>
+              <strong className="featured-company-name">{results[0].name}</strong>
+              <span className="featured-company-meta mono">
+                {results[0].symbol}{results[0].exchange ? ` · ${results[0].exchange}` : ''}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="featured-company-btn"
+              onClick={() => handleSelect(results[0])}
+            >
+              View
+            </button>
+          </div>
+
           {results.map((r, i) => (
             <button
               key={r.symbol}
@@ -180,7 +220,9 @@ export default function SearchBar({ onSelect, currentTicker }) {
               onClick={() => handleSelect(r)}
             >
               <div className="dropdown-item-left">
-                <StockLogo symbol={r.symbol} name={r.name} size={28} />
+                <div className="company-logo-container company-logo-container--item">
+                  <StockLogo symbol={r.symbol} name={r.name} size={28} />
+                </div>
                 <span className="dropdown-symbol">{r.symbol}</span>
                 <span className="dropdown-name">{r.name}</span>
               </div>
@@ -199,7 +241,9 @@ export default function SearchBar({ onSelect, currentTicker }) {
           {recent.map((r) => (
             <button key={r.symbol} type="button" className="dropdown-item" onClick={() => handleSelect(r)}>
               <div className="dropdown-item-left">
-                <StockLogo symbol={r.symbol} name={r.name} size={28} />
+                <div className="company-logo-container company-logo-container--item">
+                  <StockLogo symbol={r.symbol} name={r.name} size={28} />
+                </div>
                 <span className="dropdown-symbol">{r.symbol}</span>
                 <span className="dropdown-name">{r.name}</span>
               </div>
