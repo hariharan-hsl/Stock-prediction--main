@@ -1,9 +1,10 @@
-import { useState, useMemo } from 'react';
+import { memo, useState, useMemo } from 'react';
 import {
   ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, Area, ReferenceLine
 } from 'recharts';
 import { FiBarChart2, FiTrendingUp } from 'react-icons/fi';
+import StockLogo from './StockLogo';
 import './StockChart.css';
 
 const PERIODS = [
@@ -26,7 +27,6 @@ function CustomCandlestick({ x, y, width, height, payload }) {
   const isUp = close >= open;
   const color = isUp ? '#10b981' : '#f43f5e';
   const bodyTop = isUp ? close : open;
-  const bodyBottom = isUp ? open : close;
 
   const yScale = (val) => {
     const chartHeight = 300;
@@ -55,7 +55,7 @@ function CustomCandlestick({ x, y, width, height, payload }) {
   );
 }
 
-function CustomTooltip({ active, payload, label }) {
+function CustomTooltip({ active, payload }) {
   if (!active || !payload?.length) return null;
   const d = payload[0]?.payload;
   if (!d) return null;
@@ -82,7 +82,7 @@ function CustomTooltip({ active, payload, label }) {
   );
 }
 
-export default function StockChart({ data, meta, period, onPeriodChange, indicators }) {
+function StockChart({ data, meta, period, onPeriodChange, indicators, demo = false }) {
   const [chartType, setChartType] = useState('candle');
 
   const chartData = useMemo(() => {
@@ -111,9 +111,18 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
       {/* Header */}
       <div className="chart-header">
         <div className="chart-title-section">
-          <h2 className="chart-title">
-            {meta?.name || meta?.symbol || '—'}
-          </h2>
+          <div className="chart-title-brand">
+            <StockLogo symbol={meta?.symbol || ''} name={meta?.name} size={44} />
+            <div>
+              <h2 className="chart-title">
+                {meta?.name || meta?.symbol || '—'}
+              </h2>
+              <div className="chart-symbol-row">
+                <span className="chart-symbol-tag mono">{meta?.symbol}</span>
+                {demo && <span className="demo-pill">Demo Data</span>}
+              </div>
+            </div>
+          </div>
           {meta?.currentPrice && (
             <div className="chart-price-row">
               <span className="chart-price mono">${meta.currentPrice?.toFixed(2)}</span>
@@ -197,8 +206,7 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
             <Tooltip content={<CustomTooltip />} />
 
             {/* Volume bars */}
-            <Bar
-              yAxisId="volume"
+            <Bar isAnimationActive={false}  yAxisId="volume"
               dataKey="volume"
               fill="url(#volumeGrad)"
               barSize={3}
@@ -208,8 +216,7 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
             {/* Bollinger Bands */}
             {indicators?.bollingerUpper && (
               <>
-                <Area
-                  yAxisId="price"
+                <Area isAnimationActive={false} yAxisId="price"
                   dataKey="bollingerUpper"
                   stroke="none"
                   fill="url(#bollingerFill)"
@@ -233,16 +240,15 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
 
             {/* EMA lines */}
             {indicators?.ema12 && (
-              <Line yAxisId="price" dataKey="ema12" stroke="#ec4899" strokeWidth={1.5} dot={false} name="EMA 12" strokeDasharray="6 3" />
+              <Line isAnimationActive={false} yAxisId="price" dataKey="ema12" stroke="#ec4899" strokeWidth={1.5} dot={false} name="EMA 12" strokeDasharray="6 3" />
             )}
             {indicators?.ema26 && (
-              <Line yAxisId="price" dataKey="ema26" stroke="#14b8a6" strokeWidth={1.5} dot={false} name="EMA 26" strokeDasharray="6 3" />
+              <Line isAnimationActive={false} yAxisId="price" dataKey="ema26" stroke="#14b8a6" strokeWidth={1.5} dot={false} name="EMA 26" strokeDasharray="6 3" />
             )}
 
             {/* Price line / candle rendering */}
             {chartType === 'line' ? (
-              <Line
-                yAxisId="price"
+              <Line isAnimationActive={false} yAxisId="price"
                 dataKey="close"
                 stroke="#6366f1"
                 strokeWidth={2}
@@ -251,8 +257,7 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
               />
             ) : (
               <>
-                <Bar
-                  yAxisId="price"
+                <Bar isAnimationActive={false} yAxisId="price"
                   dataKey={(entry) => Math.abs(entry.close - entry.open) || 0.01}
                   barSize={6}
                   shape={({ x, y, width, height, payload }) => {
@@ -270,7 +275,7 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
                     );
                   }}
                 />
-                <Line yAxisId="price" dataKey="close" stroke="transparent" dot={false} activeDot={{ r: 4, fill: '#6366f1', stroke: '#fff', strokeWidth: 2 }} />
+                <Line isAnimationActive={false} yAxisId="price" dataKey="close" stroke="transparent" dot={false} activeDot={{ r: 4, fill: '#6366f1', stroke: '#fff', strokeWidth: 2 }} />
               </>
             )}
           </ComposedChart>
@@ -281,9 +286,11 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
       {meta && (
         <div className="chart-meta-row">
           <div className="meta-item">
-            <span className="meta-label">Market Cap</span>
+            <span className="meta-label">{meta.marketCap ? 'Market Cap' : 'Day High'}</span>
             <span className="meta-value mono">
-              {meta.marketCap ? `$${(meta.marketCap / 1e9).toFixed(2)}B` : '—'}
+              {meta.marketCap
+                ? `$${(meta.marketCap / 1e9).toFixed(2)}B`
+                : meta.dayHigh ? `$${meta.dayHigh.toFixed(2)}` : '—'}
             </span>
           </div>
           <div className="meta-item">
@@ -293,8 +300,12 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
             </span>
           </div>
           <div className="meta-item">
-            <span className="meta-label">P/E</span>
-            <span className="meta-value mono">{meta.pe?.toFixed(2) || '—'}</span>
+            <span className="meta-label">{meta.pe ? 'P/E' : 'Day Low'}</span>
+            <span className="meta-value mono">
+              {meta.pe
+                ? meta.pe.toFixed(2)
+                : meta.dayLow ? `$${meta.dayLow.toFixed(2)}` : '—'}
+            </span>
           </div>
           <div className="meta-item">
             <span className="meta-label">52W High</span>
@@ -313,3 +324,5 @@ export default function StockChart({ data, meta, period, onPeriodChange, indicat
     </div>
   );
 }
+
+export default memo(StockChart);
