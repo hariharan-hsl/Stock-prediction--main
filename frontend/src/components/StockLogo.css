@@ -1,0 +1,55 @@
+.stock-logo,
+.stock-logo-fallback {
+  flex-shrink: 0;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.stock-logo {
+  position: relative;
+  background: #ffffff;
+  padding: 5px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.stock-logo-shimmer {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, #e2e8f0 30%, #f8fafc 50%, #e2e8f0 70%);
+  background-size: 220% 100%;
+  animation: logo-shimmer 1.5s linear infinite;
+}
+
+@keyframes logo-shimmer {
+  to { background-position: -220% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stock-logo-shimmer { animation: none; }
+}
+
+.stock-logo img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transform: scale(0.94);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.stock-logo.is-loaded img {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.stock-logo-fallback {
+  color: #fff;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.25);
+}
