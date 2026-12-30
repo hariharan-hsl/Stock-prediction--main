@@ -1,4 +1,5 @@
 import { FiThumbsUp, FiThumbsDown, FiMinusCircle, FiCheckCircle, FiAlertTriangle } from 'react-icons/fi';
+import LoadingLogo from './LoadingLogo';
 import './RecommendationBadge.css';
 
 const REC_CONFIG = {
@@ -26,9 +27,8 @@ export default function RecommendationBadge({ recommendation, loading }) {
   if (loading) {
     return (
       <div className="recommendation glass-card">
-        <div className="loading-container">
-          <div className="spinner" />
-          <span>Analyzing...</span>
+        <div className="loading-container recommendation-loading-box">
+          <LoadingLogo size="sm" label="Analyzing signals…" />
         </div>
       </div>
     );
