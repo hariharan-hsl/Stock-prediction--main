@@ -1,217 +1,322 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useMemo, lazy, Suspense } from 'react';
 import SearchBar from './components/SearchBar';
 import StockChart from './components/StockChart';
 import IndicatorSelector from './components/IndicatorSelector';
-import IndicatorCharts from './components/IndicatorCharts';
-import PredictionPanel from './components/PredictionPanel';
-import SentimentPanel from './components/SentimentPanel';
 import RecommendationBadge from './components/RecommendationBadge';
-import ComparisonView from './components/ComparisonView';
 import RefreshControl from './components/RefreshControl';
+import LoadingLogo from './components/LoadingLogo';
+import ErrorBoundary from './components/ErrorBoundary';
 import {
   getStockData, getIndicators, getPredictions,
-  getSentiment, getRecommendation
+  getSentiment, getRecommendation, healthCheck,
+  invalidateApiCache,
 } from './services/api';
-import { FiActivity, FiGlobe } from 'react-icons/fi';
+import { FiActivity, FiBarChart2, FiCpu, FiMessageCircle, FiLayers, FiAlertCircle } from 'react-icons/fi';
 import './App.css';
 
+// Code-split heavy chart/marketing panels so initial bundle stays lean
+const IndicatorCharts = lazy(() => import('./components/IndicatorCharts'));
+const PredictionPanel = lazy(() => import('./components/PredictionPanel'));
+const SentimentPanel = lazy(() => import('./components/SentimentPanel'));
+const ComparisonView = lazy(() => import('./components/ComparisonView'));
+const WelcomeHero = lazy(() => import('./components/WelcomeHero'));
+const MethodologySection = lazy(() => import('./components/MethodologySection'));
+
 const TABS = [
-  { id: 'overview', label: 'Overview', icon: '📊' },
-  { id: 'predictions', label: 'Predictions', icon: '🤖' },
-  { id: 'sentiment', label: 'Sentiment', icon: '📰' },
-  { id: 'compare', label: 'Compare', icon: '📈' },
+  { id: 'overview', label: 'Overview', icon: FiBarChart2 },
+  { id: 'predictions', label: 'Predictions', icon: FiCpu },
+  { id: 'sentiment', label: 'Sentiment', icon: FiMessageCircle },
+  { id: 'compare', label: 'Compare', icon: FiLayers },
 ];
 
+function getInitialTicker() {
+  try {
+    return decodeURIComponent(window.location.hash.replace(/^#/, '')).toUpperCase().slice(0, 12);
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Declarative async resource hook:
+ * - Zero synchronous setState inside effects (avoids cascading renders)
+ * - Automatic cancellation on key/enabled change prevents race conditions
+ * - Retains previous data while loading the next key for smooth UI transitions
+ */
+function useAsyncResource(key, fetchFn, enabled = true, scope = key) {
+  const [state, setState] = useState({ key: '', scope: '', status: 'idle', data: null, error: null });
+
+  useEffect(() => {
+    if (!enabled) return undefined;
+    let cancelled = false;
+
+    Promise.resolve(fetchFn())
+      .then((data) => {
+        if (!cancelled) setState({ key, scope, status: 'done', data, error: null });
+      })
+      .catch((error) => {
+        if (!cancelled) setState((prev) => ({
+          key,
+          scope,
+          status: 'error',
+          data: prev.scope === scope ? prev.data : null,
+          error,
+        }));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [key, enabled, scope, fetchFn]);
+
+  if (!enabled) return { data: null, loading: false, error: null };
+  const inScopeData = state.scope === scope ? state.data : null;
+  if (state.key !== key) return { data: inScopeData, loading: true, error: null };
+  return { data: state.data, loading: false, error: state.status === 'error' ? state.error : null };
+}
+
+function SectionFallback({ label = 'Loading module…', sublabel = '', height = 260 }) {
+  return (
+    <div className="glass-card section-fallback" style={{ minHeight: height }}>
+      <LoadingLogo label={label} sublabel={sublabel} size="md" />
+    </div>
+  );
+}
+
+const preloadMap = {
+  predictions: () => import('./components/PredictionPanel'),
+  sentiment: () => import('./components/SentimentPanel'),
+  compare: () => import('./components/ComparisonView'),
+};
+
+function BackendStatus() {
+  const [status, setStatus] = useState('checking'); // checking | online | offline
+
+  useEffect(() => {
+    let cancelled = false;
+    let timer = null;
+
+    const poll = async () => {
+      let next = 'offline';
+      try {
+        await healthCheck();
+        next = 'online';
+      } catch {
+        next = 'offline';
+      }
+      if (cancelled) return;
+      setStatus(next);
+      if (document.visibilityState === 'visible') {
+        timer = setTimeout(poll, next === 'online' ? 30000 : 4000);
+      }
+    };
+
+    const kickoff = setTimeout(poll, 0);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(poll, 0);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(kickoff);
+      if (timer) clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
+
+  const label = status === 'online' ? 'API Live' : status === 'offline' ? 'API Offline' : 'Connecting…';
+  return (
+    <span className={`backend-status ${status}`} title="Backend API connection status">
+      <span className="status-dot" />
+      {label}
+    </span>
+  );
+}
+
 export default function App() {
-  const [ticker, setTicker] = useState('');
+  const [ticker, setTicker] = useState(getInitialTicker);
   const [period, setPeriod] = useState('1y');
   const [activeTab, setActiveTab] = useState('overview');
   const [activeIndicators, setActiveIndicators] = useState(['sma', 'bollinger']);
+  const [refreshTick, setRefreshTick] = useState(0);
 
-  // Data states
-  const [stockData, setStockData] = useState(null);
-  const [indicators, setIndicators] = useState(null);
-  const [predictions, setPredictions] = useState(null);
-  const [sentiment, setSentiment] = useState(null);
-  const [recommendation, setRecommendation] = useState(null);
+  const activeIndicatorsKey = useMemo(() => activeIndicators.join(','), [activeIndicators]);
+  const hasTicker = Boolean(ticker);
 
-  // Loading states
-  const [loadingStock, setLoadingStock] = useState(false);
-  const [loadingIndicators, setLoadingIndicators] = useState(false);
-  const [loadingPredictions, setLoadingPredictions] = useState(false);
-  const [loadingSentiment, setLoadingSentiment] = useState(false);
-  const [loadingRec, setLoadingRec] = useState(false);
-  const [error, setError] = useState(null);
+  // Each resource fetches independently and lazily by tab
+  const fetchStock = useCallback(() => getStockData(ticker, period), [ticker, period]);
+  const fetchInd = useCallback(
+    () => getIndicators(ticker, period, activeIndicatorsKey),
+    [ticker, period, activeIndicatorsKey]
+  );
+  const fetchRec = useCallback(() => getRecommendation(ticker), [ticker]);
+  const fetchPred = useCallback(() => getPredictions(ticker), [ticker]);
+  const fetchSent = useCallback(() => getSentiment(ticker), [ticker]);
 
-  const fetchAllData = useCallback(async (t, p) => {
-    if (!t) return;
-    setError(null);
+  const stockRes = useAsyncResource(
+    `${ticker}|${period}|${refreshTick}`,
+    fetchStock,
+    hasTicker,
+    ticker
+  );
 
-    // Fetch stock data + indicators
-    setLoadingStock(true);
-    setLoadingIndicators(true);
-    try {
-      const [stockRes, indRes] = await Promise.all([
-        getStockData(t, p),
-        getIndicators(t, p, activeIndicators.join(',')),
-      ]);
-      setStockData(stockRes);
-      setIndicators(indRes);
-    } catch (e) {
-      setError(`Failed to load data for ${t}. Please check the ticker and try again.`);
-      console.error(e);
-    }
-    setLoadingStock(false);
-    setLoadingIndicators(false);
+  const indRes = useAsyncResource(
+    `${ticker}|${period}|${activeIndicatorsKey}|${refreshTick}`,
+    fetchInd,
+    hasTicker && activeIndicators.length > 0,
+    ticker
+  );
 
-    // Fetch supplementary data in parallel
-    setLoadingPredictions(true);
-    setLoadingSentiment(true);
-    setLoadingRec(true);
+  const recRes = useAsyncResource(
+    `${ticker}|${refreshTick}`,
+    fetchRec,
+    hasTicker && activeTab === 'overview',
+    ticker
+  );
 
-    Promise.all([
-      getPredictions(t).then(r => { setPredictions(r); setLoadingPredictions(false); }).catch(() => setLoadingPredictions(false)),
-      getSentiment(t).then(r => { setSentiment(r); setLoadingSentiment(false); }).catch(() => setLoadingSentiment(false)),
-      getRecommendation(t).then(r => { setRecommendation(r); setLoadingRec(false); }).catch(() => setLoadingRec(false)),
-    ]);
-  }, [activeIndicators]);
+  const predRes = useAsyncResource(
+    `${ticker}|${refreshTick}`,
+    fetchPred,
+    hasTicker && activeTab === 'predictions',
+    ticker
+  );
+
+  const sentRes = useAsyncResource(
+    `${ticker}|${refreshTick}`,
+    fetchSent,
+    hasTicker && activeTab === 'sentiment',
+    ticker
+  );
+
+  const currentStockData = stockRes.data;
+  const currentIndicators = activeIndicators.length ? indRes.data : null;
 
   const handleSelectTicker = useCallback((t) => {
-    setTicker(t);
-    setStockData(null);
-    setIndicators(null);
-    setPredictions(null);
-    setSentiment(null);
-    setRecommendation(null);
-    fetchAllData(t, period);
-  }, [period, fetchAllData]);
+    const sym = t.trim().toUpperCase();
+    setTicker(sym);
+    setActiveTab('overview');
+    try { window.history.replaceState(null, '', `#${encodeURIComponent(sym)}`); } catch { /* ignore */ }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const handlePeriodChange = useCallback((p) => {
     setPeriod(p);
-    if (ticker) {
-      setLoadingStock(true);
-      setLoadingIndicators(true);
-      Promise.all([
-        getStockData(ticker, p),
-        getIndicators(ticker, p, activeIndicators.join(',')),
-      ]).then(([stockRes, indRes]) => {
-        setStockData(stockRes);
-        setIndicators(indRes);
-        setLoadingStock(false);
-        setLoadingIndicators(false);
-      }).catch(() => {
-        setLoadingStock(false);
-        setLoadingIndicators(false);
-      });
-    }
-  }, [ticker, activeIndicators]);
+  }, []);
 
   const handleToggleIndicator = useCallback((id) => {
-    setActiveIndicators(prev => {
-      const next = prev.includes(id)
-        ? prev.filter(x => x !== id)
-        : [...prev, id];
-      // Re-fetch indicators
-      if (ticker) {
-        setLoadingIndicators(true);
-        getIndicators(ticker, period, next.join(',')).then(r => {
-          setIndicators(r);
-          setLoadingIndicators(false);
-        }).catch(() => setLoadingIndicators(false));
-      }
-      return next;
-    });
-  }, [ticker, period]);
+    setActiveIndicators((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  }, []);
 
   const handleRefresh = useCallback(() => {
-    if (ticker) fetchAllData(ticker, period);
-  }, [ticker, period, fetchAllData]);
+    invalidateApiCache();
+    setRefreshTick((n) => n + 1);
+  }, []);
+
+  // Sync ticker when the URL hash changes via browser navigation or shared links
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = getInitialTicker();
+      setTicker((prev) => (prev === next ? prev : next));
+      if (next) setActiveTab('overview');
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  const handleGoHome = useCallback(() => {
+    setTicker('');
+    setActiveTab('overview');
+    try { window.history.replaceState(null, '', window.location.pathname); } catch { /* ignore */ }
+  }, []);
 
   return (
     <div className="app">
-      {/* ─── Header ─── */}
+      {/* Header */}
       <header className="app-header">
         <div className="header-left">
-          <div className="logo">
-            <FiActivity size={24} className="logo-icon" />
+          <button
+            type="button"
+            className="logo logo-button"
+            onClick={handleGoHome}
+            title="Back to home"
+          >
+            <span className={`logo-mark ${stockRes.loading && ticker ? 'is-syncing' : ''}`}>
+              <FiActivity size={20} className="logo-icon" />
+            </span>
             <span className="logo-text">StockPulse</span>
-            <span className="logo-tag">Dashboard</span>
-          </div>
+            <span className="logo-tag">AI</span>
+          </button>
         </div>
         <SearchBar onSelect={handleSelectTicker} currentTicker={ticker} />
         <div className="header-right">
-          <RefreshControl onRefresh={handleRefresh} loading={loadingStock} />
+          <BackendStatus />
+          <RefreshControl onRefresh={handleRefresh} loading={stockRes.loading} />
         </div>
       </header>
 
-      {/* ─── Main Content ─── */}
+      {/* Main Content */}
+      <ErrorBoundary label="Workspace" minHeight={420}>
       <main className="app-main">
         {!ticker ? (
-          <div className="welcome-screen">
-            <div className="welcome-content">
-              <div className="welcome-icon-wrapper">
-                <FiGlobe size={64} className="welcome-icon" />
-              </div>
-              <h1 className="welcome-title">Welcome to StockPulse</h1>
-              <p className="welcome-subtitle">
-                AI-powered stock market intelligence dashboard with BiLSTM/BiGRU predictions,
-                technical analysis, sentiment tracking, and smart recommendations.
-              </p>
-              <div className="welcome-suggestions">
-                <span className="suggestion-label">Try searching for:</span>
-                <div className="suggestion-tags">
-                  {['AAPL', 'MSFT', 'GOOGL', 'TSLA', 'AMZN', 'NVDA'].map(t => (
-                    <button
-                      key={t}
-                      className="suggestion-tag"
-                      onClick={() => handleSelectTicker(t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="welcome-features">
-                <div className="feature-card">
-                  <span className="feature-icon">📊</span>
-                  <span>Interactive Charts</span>
-                </div>
-                <div className="feature-card">
-                  <span className="feature-icon">🤖</span>
-                  <span>AI Predictions</span>
-                </div>
-                <div className="feature-card">
-                  <span className="feature-icon">📰</span>
-                  <span>Sentiment Analysis</span>
-                </div>
-                <div className="feature-card">
-                  <span className="feature-icon">📈</span>
-                  <span>Multi-Stock Compare</span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <Suspense fallback={<SectionFallback label="Preparing your workspace…" sublabel="Loading live market intelligence" height={520} />}>
+            <WelcomeHero onSelectTicker={handleSelectTicker} />
+          </Suspense>
         ) : (
           <>
-            {/* Error */}
-            {error && (
-              <div className="error-banner fade-in-up">
-                <span>⚠️ {error}</span>
+            {stockRes.error && (
+              <div className="error-banner fade-in-up" role="alert">
+                <FiAlertCircle size={18} />
+                <span>
+                  {`Failed to load data for ${ticker}. Check the ticker symbol or verify the backend is running on port 5000.`}
+                </span>
               </div>
             )}
 
+            {/* Active stock context strip */}
+            <div className="context-bar fade-in-up">
+              <div className="context-left">
+                <span className="context-symbol mono">{ticker}</span>
+                {currentStockData?.meta?.name && (
+                  <span className="context-name">{currentStockData.meta.name}</span>
+                )}
+                {currentStockData?.meta?.sector && (
+                  <span className="context-sector">{currentStockData.meta.sector}</span>
+                )}
+              </div>
+              <div className="context-right">
+                <span className={`context-live ${stockRes.loading || indRes.loading ? 'is-syncing' : ''}`}>
+                  <span className="status-dot" />
+                  {stockRes.loading ? 'Updating prices…' : indRes.loading ? 'Updating indicators…' : 'Data synced'}
+                </span>
+              </div>
+            </div>
+
             {/* Tabs */}
-            <nav className="tab-nav">
-              {TABS.map(tab => (
-                <button
-                  key={tab.id}
-                  className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-                  onClick={() => setActiveTab(tab.id)}
-                >
-                  <span className="tab-icon">{tab.icon}</span>
-                  {tab.label}
-                </button>
-              ))}
+            <nav className="tab-nav" role="tablist" aria-label="Dashboard sections">
+              {TABS.map(({ id, label, icon }) => {
+                const TabIcon = icon;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === id}
+                    className={`tab-btn ${activeTab === id ? 'active' : ''}`}
+                    onClick={() => setActiveTab(id)}
+                    onMouseEnter={() => preloadMap[id]?.()}
+                    onFocus={() => preloadMap[id]?.()}
+                  >
+                    <TabIcon size={16} className="tab-icon-svg" />
+                    {label}
+                  </button>
+                );
+              })}
             </nav>
 
             {/* Tab Content */}
@@ -219,54 +324,82 @@ export default function App() {
               {activeTab === 'overview' && (
                 <div className="overview-layout fade-in-up">
                   <div className="overview-main">
-                    {loadingStock ? (
-                      <div className="glass-card"><div className="loading-container"><div className="spinner" /><span>Loading chart data...</span></div></div>
-                    ) : (
+                    {stockRes.loading && !currentStockData ? (
+                      <SectionFallback label="Loading market chart…" sublabel={`Fetching live OHLCV history for ${ticker}`} height={420} />
+                    ) : currentStockData ? (
                       <StockChart
-                        data={stockData?.data}
-                        meta={stockData?.meta}
+                        data={currentStockData.data}
+                        meta={currentStockData.meta}
                         period={period}
                         onPeriodChange={handlePeriodChange}
-                        indicators={indicators}
+                        indicators={currentIndicators}
+                        demo={Boolean(currentStockData.demo)}
                       />
+                    ) : (
+                      <div className="glass-card loading-container">
+                        <span>No chart data available for {ticker}.</span>
+                      </div>
                     )}
                     <IndicatorSelector active={activeIndicators} onToggle={handleToggleIndicator} />
-                    <IndicatorCharts indicators={indicators} activeIndicators={activeIndicators} />
+                    <Suspense fallback={null}>
+                      <IndicatorCharts indicators={currentIndicators} activeIndicators={activeIndicators} />
+                    </Suspense>
                   </div>
                   <div className="overview-sidebar">
-                    <RecommendationBadge recommendation={recommendation} loading={loadingRec} />
+                    <RecommendationBadge recommendation={recRes.data} loading={recRes.loading} />
+                    <div className="sidebar-note glass-card">
+                      <h4>Quick Tip</h4>
+                      <p>
+                        Combine the recommendation score with RSI, MACD, and sentiment
+                        before drawing conclusions. Open the <strong>Predictions</strong> and{' '}
+                        <strong>Sentiment</strong> tabs to load deeper analysis only when you need it.
+                      </p>
+                    </div>
                   </div>
                 </div>
               )}
 
               {activeTab === 'predictions' && (
                 <div className="predictions-layout fade-in-up">
-                  <PredictionPanel predictions={predictions} loading={loadingPredictions} />
+                  <Suspense fallback={<SectionFallback label="Loading forecast module…" sublabel="Preparing BiLSTM & BiGRU engine" />}>
+                    <PredictionPanel predictions={predRes.data} loading={predRes.loading} />
+                  </Suspense>
                 </div>
               )}
 
               {activeTab === 'sentiment' && (
                 <div className="sentiment-layout fade-in-up">
-                  <SentimentPanel sentiment={sentiment} loading={loadingSentiment} />
+                  <Suspense fallback={<SectionFallback label="Loading news & sentiment…" sublabel="Preparing sentiment analyzer" />}>
+                    <SentimentPanel sentiment={sentRes.data} loading={sentRes.loading} />
+                  </Suspense>
                 </div>
               )}
 
               {activeTab === 'compare' && (
                 <div className="compare-layout fade-in-up">
-                  <ComparisonView currentTicker={ticker} />
+                  <Suspense fallback={<SectionFallback label="Loading comparison engine…" sublabel="Preparing multi-stock performance" />}>
+                    <ComparisonView key={ticker} currentTicker={ticker} />
+                  </Suspense>
                 </div>
               )}
+
+              <Suspense fallback={null}>
+                <MethodologySection meta={currentStockData?.meta} ticker={ticker} />
+              </Suspense>
             </div>
           </>
         )}
       </main>
+      </ErrorBoundary>
 
-      {/* ─── Footer ─── */}
+      {/* Footer */}
       <footer className="app-footer">
-        <span>StockPulse AI Dashboard © 2026</span>
-        <span className="footer-sep">•</span>
-        <span>Data from Yahoo Finance</span>
-        <span className="footer-sep">•</span>
+        <span>StockPulse AI Dashboard &copy; 2026</span>
+        <span className="footer-sep">&bull;</span>
+        <span>Market Data: Yahoo Finance</span>
+        <span className="footer-sep">&bull;</span>
+        <span>Lazy-loaded modules &amp; smart caching enabled</span>
+        <span className="footer-sep">&bull;</span>
         <span>Predictions are for educational purposes only</span>
       </footer>
     </div>
