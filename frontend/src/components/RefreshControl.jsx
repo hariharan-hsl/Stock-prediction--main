@@ -28,8 +28,6 @@ export default function RefreshControl({ onRefresh, loading }) {
     if (countRef.current) clearInterval(countRef.current);
 
     if (interval > 0 && !paused) {
-      setCountdown(interval);
-
       countRef.current = setInterval(() => {
         setCountdown(prev => {
           if (prev <= 1) return interval;
@@ -66,7 +64,7 @@ export default function RefreshControl({ onRefresh, loading }) {
           <button
             key={iv.value}
             className={`btn btn-sm ${interval === iv.value ? 'active' : ''}`}
-            onClick={() => { setInterval_(iv.value); setPaused(false); }}
+            onClick={() => { setInterval_(iv.value); setPaused(false); setCountdown(iv.value); }}
           >
             {iv.label}
           </button>
@@ -76,7 +74,7 @@ export default function RefreshControl({ onRefresh, loading }) {
       {interval > 0 && (
         <button
           className="btn btn-sm btn-icon"
-          onClick={() => setPaused(!paused)}
+          onClick={() => { setPaused(!paused); setCountdown(interval); }}
           title={paused ? 'Resume' : 'Pause'}
         >
           {paused ? <FiPlay size={12} /> : <FiPause size={12} />}
