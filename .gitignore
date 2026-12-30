@@ -1,0 +1,25 @@
+# Secrets & local environment files (never commit tokens or .env files)
+.env
+.env.*
+!.env.example
+*.local
+
+# Python virtual environments & bytecode
+__pycache__/
+*.py[cod]
+.venv/
+.venv-local/
+venv/
+
+# Node / Vite build output & dependencies
+node_modules/
+dist/
+dist-ssr/
+
+# Logs, OS and editor artifacts
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
