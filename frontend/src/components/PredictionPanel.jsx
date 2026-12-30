@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   AreaChart, Area, Line, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, ComposedChart
 } from 'recharts';
 import { FiCpu, FiZap } from 'react-icons/fi';
+import LoadingLogo from './LoadingLogo';
 import './PredictionPanel.css';
 
 function PredTooltip({ active, payload }) {
@@ -30,7 +31,7 @@ function PredTooltip({ active, payload }) {
   );
 }
 
-export default function PredictionPanel({ predictions, loading }) {
+function PredictionPanel({ predictions, loading }) {
   const chartData = useMemo(() => {
     if (!predictions) return [];
     return predictions.dates.map((date, i) => ({
@@ -38,18 +39,39 @@ export default function PredictionPanel({ predictions, loading }) {
       bilstm: predictions.bilstm.predicted[i],
       bilstmUpper: predictions.bilstm.upper[i],
       bilstmLower: predictions.bilstm.lower[i],
+      bilstmBand: [predictions.bilstm.lower[i], predictions.bilstm.upper[i]],
       bigru: predictions.bigru.predicted[i],
       bigruUpper: predictions.bigru.upper[i],
       bigruLower: predictions.bigru.lower[i],
+      bigruBand: [predictions.bigru.lower[i], predictions.bigru.upper[i]],
     }));
   }, [predictions]);
+
+  const yDomain = useMemo(() => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const d of chartData) {
+      for (const k of ['bilstmLower', 'bilstmUpper', 'bigruLower', 'bigruUpper', 'bilstm', 'bigru']) {
+        const v = d[k];
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          if (v < min) min = v;
+          if (v > max) max = v;
+        }
+      }
+    }
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return ['auto', 'auto'];
+    const pad = Math.max((max - min) * 0.12, max * 0.015);
+    return [Math.floor(min - pad), Math.ceil(max + pad)];
+  }, [chartData]);
 
   if (loading) {
     return (
       <div className="prediction-panel glass-card">
-        <div className="loading-container">
-          <div className="spinner" />
-          <span>Running prediction models...</span>
+        <div className="loading-container prediction-loading-box">
+          <LoadingLogo
+            label="Running prediction models…"
+            sublabel="Computing 30-day BiLSTM & BiGRU forecasts with confidence bands"
+          />
         </div>
       </div>
     );
@@ -145,6 +167,8 @@ export default function PredictionPanel({ predictions, loading }) {
               minTickGap={40}
             />
             <YAxis
+              domain={yDomain}
+              allowDataOverflow
               tick={{ fill: '#64748b', fontSize: 10 }}
               tickLine={false}
               axisLine={false}
@@ -153,21 +177,19 @@ export default function PredictionPanel({ predictions, loading }) {
             />
             <Tooltip content={<PredTooltip />} />
 
-            {/* BiLSTM confidence interval */}
-            <Area dataKey="bilstmUpper" stroke="none" fill="url(#bilstmGrad)" />
-            <Area dataKey="bilstmLower" stroke="none" fill="transparent" />
-            <Line dataKey="bilstmUpper" stroke="#6366f1" strokeWidth={1} dot={false} strokeDasharray="3 3" opacity={0.4} />
-            <Line dataKey="bilstmLower" stroke="#6366f1" strokeWidth={1} dot={false} strokeDasharray="3 3" opacity={0.4} />
+            {/* BiLSTM confidence band */}
+            <Area isAnimationActive={false} dataKey="bilstmBand" stroke="none" fill="url(#bilstmGrad)" />
+            <Line isAnimationActive={false} dataKey="bilstmUpper" stroke="#6366f1" strokeWidth={1} dot={false} strokeDasharray="3 3" opacity={0.4} />
+            <Line isAnimationActive={false} dataKey="bilstmLower" stroke="#6366f1" strokeWidth={1} dot={false} strokeDasharray="3 3" opacity={0.4} />
 
-            {/* BiGRU confidence interval */}
-            <Area dataKey="bigruUpper" stroke="none" fill="url(#bigruGrad)" />
-            <Area dataKey="bigruLower" stroke="none" fill="transparent" />
-            <Line dataKey="bigruUpper" stroke="#10b981" strokeWidth={1} dot={false} strokeDasharray="3 3" opacity={0.4} />
-            <Line dataKey="bigruLower" stroke="#10b981" strokeWidth={1} dot={false} strokeDasharray="3 3" opacity={0.4} />
+            {/* BiGRU confidence band */}
+            <Area isAnimationActive={false} dataKey="bigruBand" stroke="none" fill="url(#bigruGrad)" />
+            <Line isAnimationActive={false} dataKey="bigruUpper" stroke="#10b981" strokeWidth={1} dot={false} strokeDasharray="3 3" opacity={0.4} />
+            <Line isAnimationActive={false} dataKey="bigruLower" stroke="#10b981" strokeWidth={1} dot={false} strokeDasharray="3 3" opacity={0.4} />
 
             {/* Prediction lines */}
-            <Line dataKey="bilstm" stroke="#6366f1" strokeWidth={2} dot={false} name="BiLSTM" />
-            <Line dataKey="bigru" stroke="#10b981" strokeWidth={2} dot={false} name="BiGRU" />
+            <Line isAnimationActive={false} dataKey="bilstm" stroke="#6366f1" strokeWidth={2} dot={false} name="BiLSTM" />
+            <Line isAnimationActive={false} dataKey="bigru" stroke="#10b981" strokeWidth={2} dot={false} name="BiGRU" />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -190,3 +212,5 @@ export default function PredictionPanel({ predictions, loading }) {
     </div>
   );
 }
+
+export default memo(PredictionPanel);
