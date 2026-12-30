@@ -168,3 +168,27 @@
   .comp-input-row { flex-direction: column; }
   .comp-input { max-width: 100%; }
 }
+
+.comp-loading-box {
+  min-height: 360px;
+}
+
+.comp-syncing-bar {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 0;
+}
+
+.comp-syncing-bar .loading-logo {
+  flex-direction: row;
+  gap: 10px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+}
+
+.comp-syncing-bar .loading-logo-dots {
+  display: none;
+}
+
