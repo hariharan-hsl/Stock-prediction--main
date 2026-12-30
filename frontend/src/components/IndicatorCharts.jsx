@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import {
   ComposedChart, Line, Bar, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer, ReferenceLine
@@ -43,7 +43,7 @@ function RSIMACDTooltip({ active, payload }) {
   );
 }
 
-export default function IndicatorCharts({ indicators, activeIndicators }) {
+function IndicatorCharts({ indicators, activeIndicators }) {
   const showRSI = activeIndicators.includes('rsi') && indicators?.rsi;
   const showMACD = activeIndicators.includes('macd') && indicators?.macd;
 
@@ -101,7 +101,7 @@ export default function IndicatorCharts({ indicators, activeIndicators }) {
               <ReferenceLine y={70} stroke="#f43f5e" strokeDasharray="4 4" strokeOpacity={0.5} />
               <ReferenceLine y={30} stroke="#10b981" strokeDasharray="4 4" strokeOpacity={0.5} />
               <ReferenceLine y={50} stroke="#64748b" strokeDasharray="2 4" strokeOpacity={0.3} />
-              <Line dataKey="rsi" stroke="#f59e0b" strokeWidth={1.5} dot={false} />
+              <Line isAnimationActive={false} dataKey="rsi" stroke="#f59e0b" strokeWidth={1.5} dot={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -131,8 +131,7 @@ export default function IndicatorCharts({ indicators, activeIndicators }) {
               />
               <Tooltip content={<RSIMACDTooltip />} />
               <ReferenceLine y={0} stroke="#64748b" strokeDasharray="2 4" strokeOpacity={0.4} />
-              <Bar
-                dataKey="histogram"
+              <Bar isAnimationActive={false} dataKey="histogram"
                 barSize={3}
                 fill="#6366f1"
                 shape={({ x, y, width, height, payload }) => {
@@ -148,8 +147,8 @@ export default function IndicatorCharts({ indicators, activeIndicators }) {
                   );
                 }}
               />
-              <Line dataKey="macd" stroke="#6366f1" strokeWidth={1.5} dot={false} />
-              <Line dataKey="macdSignal" stroke="#f59e0b" strokeWidth={1.5} dot={false} strokeDasharray="4 3" />
+              <Line isAnimationActive={false} dataKey="macd" stroke="#6366f1" strokeWidth={1.5} dot={false} />
+              <Line isAnimationActive={false} dataKey="macdSignal" stroke="#f59e0b" strokeWidth={1.5} dot={false} strokeDasharray="4 3" />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
@@ -157,3 +156,5 @@ export default function IndicatorCharts({ indicators, activeIndicators }) {
     </div>
   );
 }
+
+export default memo(IndicatorCharts);
