@@ -4,11 +4,77 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="StockPulse - AI-powered stock market dashboard with BiLSTM/BiGRU predictions, technical analysis, sentiment tracking, and smart buy/sell/hold recommendations." />
+    <meta name="theme-color" content="#0a0e1a" />
+    <meta name="description" content="StockPulse - AI-powered stock market intelligence dashboard with BiLSTM/BiGRU forecasts, technical indicators, live news sentiment, and multi-stock comparison." />
     <meta name="keywords" content="stock market, dashboard, AI predictions, sentiment analysis, technical indicators, BiLSTM, BiGRU" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://images.unsplash.com" crossorigin />
+    <link rel="preconnect" href="https://financialmodelingprep.com" crossorigin />
+    <link rel="preconnect" href="https://s.yimg.com" crossorigin />
+    <link rel="dns-prefetch" href="https://query1.finance.yahoo.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
     <title>StockPulse — AI Stock Market Dashboard</title>
+    <style>
+      html, body { margin: 0; background: #0a0e1a; color: #f1f5f9; }
+      #boot-splash {
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px;
+        background: radial-gradient(ellipse at 50% 40%, rgba(99, 102, 241, 0.14) 0%, #0a0e1a 65%);
+        opacity: 1; transition: opacity 0.45s ease, visibility 0.45s ease;
+      }
+      #boot-splash.boot-splash--hide { opacity: 0; visibility: hidden; pointer-events: none; }
+      .boot-splash-svg { width: 96px; height: 96px; filter: drop-shadow(0 0 18px rgba(99, 102, 241, 0.35)); }
+      .boot-splash-orbit { transform-origin: 40px 40px; animation: boot-spin 1.6s linear infinite; }
+      .boot-splash-trace { stroke-dasharray: 78; stroke-dashoffset: 78; animation: boot-trace 1.9s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+      .boot-splash-brand {
+        font: 800 1.65rem/1.2 Inter, system-ui, -apple-system, sans-serif; letter-spacing: -0.02em;
+        background: linear-gradient(90deg, #818cf8, #22d3ee, #a78bfa, #818cf8); background-size: 250% 100%;
+        -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        animation: boot-shimmer 3.5s linear infinite;
+      }
+      .boot-splash-sub { font: 500 0.82rem/1.4 Inter, system-ui, sans-serif; color: #94a3b8; letter-spacing: 0.03em; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @keyframes boot-trace {
+        0% { stroke-dashoffset: 78; opacity: 0.2; }
+        45%, 75% { stroke-dashoffset: 0; opacity: 1; }
+        100% { stroke-dashoffset: -78; opacity: 0.2; }
+      }
+      @keyframes boot-shimmer { to { background-position: 250% center; } }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash-orbit, .boot-splash-trace, .boot-splash-brand { animation: none !important; }
+        .boot-splash-trace { stroke-dashoffset: 0; opacity: 1; }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot-splash" role="status" aria-label="Loading StockPulse">
+      <svg class="boot-splash-svg" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="boot-ring-grad" x1="0" y1="0" x2="80" y2="80" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6366f1" />
+            <stop offset="55%" stop-color="#8b5cf6" />
+            <stop offset="100%" stop-color="#06b6d4" />
+          </linearGradient>
+          <linearGradient id="boot-trace-grad" x1="14" y1="40" x2="66" y2="40" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#818cf8" />
+            <stop offset="50%" stop-color="#22d3ee" />
+            <stop offset="100%" stop-color="#34d399" />
+          </linearGradient>
+        </defs>
+        <g class="boot-splash-orbit">
+          <circle cx="40" cy="40" r="35" stroke="url(#boot-ring-grad)" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="72 148" />
+        </g>
+        <rect x="16" y="16" width="48" height="48" rx="14" fill="rgba(99, 102, 241, 0.1)" stroke="url(#boot-ring-grad)" stroke-opacity="0.45" stroke-width="1.2" />
+        <path d="M22 41 H31 L35 31 L41 50 L46 36 L49 41 H58" stroke="rgba(148, 163, 184, 0.2)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path class="boot-splash-trace" d="M22 41 H31 L35 31 L41 50 L46 36 L49 41 H58" stroke="url(#boot-trace-grad)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      <div class="boot-splash-brand">StockPulse</div>
+      <div class="boot-splash-sub">Initializing AI market intelligence…</div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
