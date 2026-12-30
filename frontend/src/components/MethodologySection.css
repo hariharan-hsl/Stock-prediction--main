@@ -1,0 +1,105 @@
+.methodology {
+  margin-top: 20px;
+  overflow: hidden;
+}
+
+.methodology-banner {
+  padding: 10px 10px 0;
+  opacity: 0.92;
+}
+
+.methodology-inner {
+  padding: 20px 24px 24px;
+}
+
+.methodology-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  color: var(--accent-indigo-light);
+}
+
+.methodology-heading h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.methodology-sector {
+  margin-left: auto;
+  font-size: 0.72rem;
+  padding: 3px 10px;
+  border-radius: var(--radius-full);
+  background: rgba(99, 102, 241, 0.12);
+  color: var(--accent-indigo-light);
+  font-weight: 600;
+}
+
+.methodology-intro {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.7;
+  margin-bottom: 18px;
+  max-width: 1000px;
+}
+
+.methodology-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+.methodology-card {
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--border-subtle);
+}
+
+.methodology-card h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+.methodology-card h4 svg {
+  color: var(--accent-cyan);
+}
+
+.methodology-card p {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+}
+
+.methodology-risk {
+  margin-top: 16px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 158, 11, 0.06);
+  border: 1px solid rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+}
+.methodology-risk svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.methodology-risk p {
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: #fcd34d;
+}
+
+@media (max-width: 900px) {
+  .methodology-grid {
+    grid-template-columns: 1fr;
+  }
+}
