@@ -1,0 +1,33 @@
+.error-boundary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px;
+  text-align: center;
+}
+
+.error-boundary-icon {
+  color: #f59e0b;
+}
+
+.error-boundary h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.error-boundary p {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  max-width: 360px;
+  line-height: 1.55;
+  margin-bottom: 6px;
+}
+
+.error-boundary .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
