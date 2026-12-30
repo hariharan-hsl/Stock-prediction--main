@@ -1,6 +1,27 @@
-import { useMemo } from 'react';
+import { memo } from 'react';
 import { FiMessageCircle, FiExternalLink, FiTrendingUp, FiTrendingDown, FiMinus } from 'react-icons/fi';
+import LoadingLogo from './LoadingLogo';
 import './SentimentPanel.css';
+
+function timeAgo(isoDate) {
+  if (!isoDate) return '';
+  const t = new Date(isoDate).getTime();
+  if (Number.isNaN(t)) return '';
+  const now = Date.now();
+  // Guard against publisher/server clock skew (timestamps in the future)
+  if (t - now > 5 * 60000) {
+    return new Date(t).toLocaleDateString('default', { month: 'short', day: 'numeric' });
+  }
+  const diff = Math.max(0, now - t);
+  const mins = Math.floor(diff / 60000);
+  if (mins < 2) return 'Just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(t).toLocaleDateString('default', { month: 'short', day: 'numeric' });
+}
 
 function SentimentGauge({ value, label }) {
   // value is 0..1
@@ -69,13 +90,15 @@ function SentimentIcon({ sentiment }) {
   return <FiMinus className="sentiment-icon neutral" />;
 }
 
-export default function SentimentPanel({ sentiment, loading }) {
+function SentimentPanel({ sentiment, loading }) {
   if (loading) {
     return (
       <div className="sentiment-panel glass-card">
-        <div className="loading-container">
-          <div className="spinner" />
-          <span>Analyzing sentiment...</span>
+        <div className="loading-container sentiment-loading-box">
+          <LoadingLogo
+            label="Analyzing market sentiment…"
+            sublabel="Fetching live headlines & scoring publisher tone"
+          />
         </div>
       </div>
     );
@@ -100,28 +123,77 @@ export default function SentimentPanel({ sentiment, loading }) {
           <span>Recent News ({sentiment.newsCount})</span>
         </div>
         <div className="news-list">
-          {sentiment.news?.map((item, i) => (
-            <div key={i} className="news-item">
-              <div className="news-item-header">
-                <SentimentIcon sentiment={item.sentiment} />
-                <div className="news-item-content">
-                  <a href={item.url} target="_blank" rel="noopener noreferrer" className="news-title">
-                    {item.title}
-                    <FiExternalLink size={11} />
-                  </a>
-                  {item.summary && (
-                    <p className="news-summary">{item.summary.slice(0, 120)}...</p>
-                  )}
-                  <div className="news-meta">
-                    <span className="news-source">{item.source}</span>
+          {sentiment.news?.map((item, i) => {
+            const headline = item.title?.trim() || 'Untitled story';
+            const body = (
+              <>
+                {item.thumbnail && (
+                  <img
+                    src={item.thumbnail}
+                    alt=""
+                    className="news-thumb"
+                    width={96}
+                    height={68}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
+                )}
+                <div className="news-item-body">
+                  <div className="news-item-topline">
+                    <SentimentIcon sentiment={item.sentiment} />
                     <span className={`news-sentiment-label ${item.label.toLowerCase()}`}>
                       {item.label}
                     </span>
+                    <span className="news-sentiment-meter" aria-hidden="true">
+                      <span
+                        style={{
+                          width: `${Math.round((item.sentiment ?? 0.5) * 100)}%`,
+                          background: item.sentiment > 0.6 ? '#10b981' : item.sentiment < 0.4 ? '#f43f5e' : '#f59e0b',
+                        }}
+                      />
+                    </span>
+                  </div>
+                  <h4 className="news-title">
+                    {headline}
+                    {item.url && <FiExternalLink size={11} />}
+                  </h4>
+                  {item.summary && (
+                    <p className="news-summary">
+                      {item.summary.length > 140 ? `${item.summary.slice(0, 140)}…` : item.summary}
+                    </p>
+                  )}
+                  <div className="news-meta">
+                    {item.source && <span className="news-source">{item.source}</span>}
+                    {timeAgo(item.publishedAt) && (
+                      <span className="news-time">· {timeAgo(item.publishedAt)}</span>
+                    )}
                   </div>
                 </div>
+              </>
+            );
+
+            return item.url ? (
+              <a
+                key={`${item.title}-${i}`}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="news-item news-item-link"
+                style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
+              >
+                {body}
+              </a>
+            ) : (
+              <div
+                key={`${item.title}-${i}`}
+                className="news-item"
+                style={{ animationDelay: `${Math.min(i, 8) * 45}ms` }}
+              >
+                {body}
               </div>
-            </div>
-          ))}
+            );
+          })}
           {(!sentiment.news || sentiment.news.length === 0) && (
             <div className="news-empty">No recent news available</div>
           )}
@@ -130,3 +202,5 @@ export default function SentimentPanel({ sentiment, loading }) {
     </div>
   );
 }
+
+export default memo(SentimentPanel);
